@@ -1,41 +1,78 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>موقف التحصيل بمحافظة جنوب سيناء</title>
+<title>المتغيرات المكانية بمحافظة جنوب سيناء</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#1d2b33;font-family:Cairo,Tahoma,sans-serif;color:#142f3b}
-.pg{position:absolute;left:50%;top:50%;width:2310px;height:1300px;transform:translate(-50%,-50%) scale(var(--z,1));background:#eef1f3;display:flex;flex-direction:column;font-size:24px}
-header{background:#0b3a4c;color:#fff;text-align:center;border-bottom:6px solid #c89b3c;padding:4px}h1{margin:0;font-size:46px}header p{margin:0}
-.board{flex:1;min-height:0;display:grid;grid-template-columns:2.1fr 1fr;gap:16px;padding:16px}
-.side{display:flex;flex-direction:column;gap:16px;min-height:0}
-.k,.c,.map{background:#fff;border-radius:10px;text-align:center}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.k{padding:8px}.k b{display:block;font-size:76px;line-height:1.3}.k small{font-size:24px}
-.cards{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:14px;min-height:0}
-.c{border-top:10px solid;display:flex;flex-direction:column;justify-content:center;padding:6px 16px}
-.c h2{margin:0;font-size:32px}.pc{font-size:82px;font-weight:800;line-height:1.25}
-table{width:100%;border-collapse:collapse;font-size:23px}td,th{padding:0 4px}td{font-size:30px;font-weight:700}th{font-weight:400}
-.map{display:flex;flex-direction:column;padding:12px}#map{flex:1;direction:ltr}
+html,body{margin:0;height:100%;overflow:hidden;background:#e8e8e8;font-family:Cairo,Tahoma,sans-serif;color:#222}
+.pg{position:absolute;left:0;top:0;width:1920px;height:940px;transform-origin:0 0;display:grid;direction:ltr;gap:12px;padding:12px 24px;box-sizing:border-box;grid-template-columns:620px 1fr 1fr;grid-template-rows:64px 1fr 1fr 40px}
+header{grid-column:1/-1;background:#0f4c81;color:#fff;display:flex;align-items:center;justify-content:center;position:relative;direction:rtl}
+h1{margin:0;font-size:32px}nav{position:absolute;left:12px;display:flex;gap:6px}
+button{font:700 18px Cairo,Tahoma,sans-serif;border:1px solid #aaa;background:#e4e4e4;padding:4px 18px;cursor:pointer}
+button.on{background:#fff;border-bottom:4px solid #0079c1}
+.b{background:#fff;border:1px solid #bbb;display:flex;flex-direction:column;min-height:0;min-width:0;direction:rtl;text-align:center}
+h2{margin:6px;font-size:24px}.b>svg{flex:1;min-height:0;width:100%}#map{flex:1;direction:ltr}
+.big{grid-column:2/4}#tabs{grid-column:2/4;display:flex;gap:6px;justify-content:flex-end;direction:rtl}
+.leaflet-tooltip{padding:1px 5px}
 </style></head><body><div class="pg">
-<header><h1>موقف التحصيل بمحافظة جنوب سيناء</h1><p>بيان الفترة المنتهية في 30 نوفمبر 2026، المبالغ بالمليون جنيه</p></header>
-<div class="board"><div class="side"><div class="kpis" id="k"></div><div class="cards" id="c"></div></div>
-<div class="map"><h2>خريطة نسب التحصيل</h2><div>أخضر 80% فأكثر، برتقالي من 60% إلى أقل من 80%، أحمر أقل من 60%</div><div id="map"></div></div></div></div>
+<header><h1 id="title"></h1><nav><button id="all" onclick="pick(-1)">كل المدن</button></nav></header>
+<div class="b"><div id="map"></div></div><div class="b"><h2 id="t1"></h2><svg id="donut" direction="ltr"></svg></div><div class="b"><h2 id="t2"></h2><svg id="gauge" direction="ltr"></svg></div>
+<div class="b"><h2 id="t3"></h2><svg id="bars" direction="ltr"></svg></div><div class="b big"><h2 id="t4"></h2><svg id="big" direction="ltr"></svg></div>
+<div></div><div id="tabs"></div></div>
 <script>
-// اكتب هنا الاسم الفعلي لكل بند
+// المتغيرات: الاسم، إجمالي، تم الرد، لم يتم الرد، قانوني، غير قانوني، مؤقت، أخرى، خط العرض، خط الطول
+const V=[
+["رأس سدر",1790,1775,15,814,558,144,259,29.591,32.713],
+["أول شرم الشيخ",1165,1078,87,934,113,21,10,27.860,34.290],
+["الطور",1137,1118,19,971,84,31,32,28.241,33.622],
+["نويبع",888,864,24,223,417,61,163,29.030,34.660],
+["ثان شرم الشيخ",848,770,78,730,37,1,2,27.975,34.390],
+["دهب",768,739,29,362,300,32,45,28.509,34.513],
+["أبو رديس",649,646,3,283,189,38,136,28.894,33.185],
+["أبو زنيمة",615,615,0,216,161,18,220,29.042,33.107],
+["سانت كاترين",607,607,0,308,173,47,79,28.556,33.976],
+["طابا",135,129,6,44,37,1,47,29.490,34.890]];
+// التحصيل: الاسم، مطلوب 1، محصل 1، مطلوب 2، محصل 2، خط العرض، خط الطول
+const C=[];
 const ITEMS=["البند الأول","البند الثاني"];
-// القسم، مطلوب 1، محصل 1، مطلوب 2، محصل 2، خط العرض، خط الطول
-const D=[["رأس سدر", 992780.0, 866442.0, 1199469.8, 1037137.9, 29.591, 32.72], ["أبو زنيمة", 395722.0, 235935.0, 324209.0, 244655.0, 29.048, 33.11], ["أبو رديس", 600220.0, 486925.0, 362001.0, 107537.0, 28.913, 33.191], ["الطور", 6943085.0, 3401687.0, 3127480.0, 1731837.0, 28.291, 33.617], ["سانت كاترين", 158824.5, 102090.7, 260074.75, 137887.46, 28.565, 33.951], ["شرم الشيخ", 1189265.0, 1119950.0, 7332006.67, 6749109.83, 27.916, 34.33], ["دهب", 750519.45, 685951.05, 906405.44, 727283.76, 28.489, 34.502], ["نويبع", 656085.0, 528894.0, 512630.0, 325876.0, 28.981, 34.66], ["طابا", 27932.0, 20111.0, 10675.0, 7900.0, 29.492, 34.896]];
-const $=i=>document.getElementById(i),m=v=>(v/1e6).toFixed(2),p=(a,b)=>a/b*100,col=r=>r>=80?"#14735f":r>=60?"#d98b1f":"#b93a32";
-const sum=i=>D.reduce((s,d)=>s+d[i],0),due=d=>d[1]+d[3],got=d=>d[2]+d[4],rate=d=>p(got(d),due(d));
-const Q=sum(1)+sum(3),G=sum(2)+sum(4);
-$("k").innerHTML=[["إجمالي المطلوب",m(Q),"مليون جنيه"],["إجمالي المحصل",m(G),"مليون جنيه"],["المتبقي",m(Q-G),"مليون جنيه","#b93a32"],["نسبة التحصيل",p(G,Q).toFixed(1)+"%",ITEMS[0]+" "+p(sum(2),sum(1)).toFixed(1)+"%، "+ITEMS[1]+" "+p(sum(4),sum(3)).toFixed(1)+"%",col(p(G,Q))]].map(a=>`<div class="k">${a[0]}<b style="color:${a[3]||"#0b3a4c"}">${a[1]}</b><small>${a[2]}</small></div>`).join("");
-$("c").innerHTML=[...D].sort((a,b)=>rate(b)-rate(a)).map((d,i)=>`<div class="c" style="border-color:${col(rate(d))}"><h2>${i+1}. ${d[0]}</h2><div class="pc" style="color:${col(rate(d))}">${rate(d).toFixed(1)}%</div><table><tr><th></th><th>المطلوب</th><th>المحصل</th><th>النسبة</th></tr>${[0,1].map(j=>`<tr><th>${ITEMS[j]}</th><td>${m(d[1+2*j])}</td><td>${m(d[2+2*j])}</td><td>${p(d[2+2*j],d[1+2*j]).toFixed(0)}%</td></tr>`).join("")}</table></div>`).join("");
-const map=L.map("map");
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{attribution:"Tiles © Esri"}).addTo(map);
-map.fitBounds(D.map(d=>[d[5],d[6]]),{padding:[50,50]});
-D.forEach(d=>L.circleMarker([d[5],d[6]],{radius:10+Math.sqrt(due(d))/220,color:"#fff",weight:2,fillColor:col(rate(d)),fillOpacity:.9}).bindTooltip(d[0]+" "+rate(d).toFixed(0)+"%",{permanent:true,direction:"bottom"}).addTo(map));
-const fit=()=>{const z=Math.min(innerWidth/2000,innerHeight/1300),g=document.querySelector(".pg");
-g.style.width=innerWidth/z+"px";g.style.height=innerHeight/z+"px";g.style.transform="translate(-50%,-50%) scale("+z+")";
-map.invalidateSize();map.fitBounds(D.map(d=>[d[5],d[6]]),{padding:[50,50]})};
+const $=i=>document.getElementById(i),PAL=["#2e7d32","#d32f2f","#fbc02d","#9e9e9e","#0f4c81","#fb8c00","#66bb6a","#8e24aa","#00897b","#6d4c41"];
+const sum=(D,f)=>D.reduce((s,d)=>s+f(d),0),n=v=>v.toLocaleString("en"),mil=v=>(v/1e6).toFixed(2)+" مليون",pc=(a,b)=>(a/b*100).toFixed(1)+"%";
+const tx=(x,y,t,s,a="middle",w=700,c="#222")=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="${w}" fill="${c}" text-anchor="${a}">${t}</text>`;
+function donut(id,items,fmt){const el=$(id),W=el.clientWidth,H=el.clientHeight,cx=W/2,cy=H/2,two=id==="donut",step=two?46:27,R=two?Math.min(H*.36,W*.22):Math.min(H*.38,150),tot=sum(items,i=>i[1]);
+let a=-Math.PI/2,out="",lab=[];
+items.forEach(([nm,v,c,k])=>{if(!v)return;const f=v/tot,b=a+Math.min(f,.9999)*2*Math.PI,P=(r,t)=>[cx+r*Math.cos(t),cy+r*Math.sin(t)];
+out+=`<path ${k===undefined?"":`style="cursor:pointer" onclick="pick(${k})" opacity="${sel<0||sel===k?1:.3}"`} fill="${c}" d="M${P(R,a)}A${R} ${R} 0 ${f>.5?1:0} 1 ${P(R,b)}L${P(R*.6,b)}A${R*.6} ${R*.6} 0 ${f>.5?1:0} 0 ${P(R*.6,a)}Z"/>`;
+const m=(a+b)/2;lab.push({s:Math.cos(m)>=0?1:-1,p:P(R,m),y:cy+(R+22)*Math.sin(m),n:nm,v:"‫"+fmt(v)+" ("+pc(v,tot)+")‬"});a=b});
+[1,-1].forEach(s=>{const L=lab.filter(l=>l.s===s).sort((x,y)=>x.y-y.y);L.forEach((l,i)=>l.y=Math.max(l.y,i?L[i-1].y+step:18));let max=H-(two?28:8);for(let i=L.length-1;i>=0;i--){L[i].y=Math.min(L[i].y,max);max=L[i].y-step}
+L.forEach(l=>{const x=cx+s*(R+(two?20:45));out+=`<path fill="none" stroke="#999" d="M${l.p}L${x-s*8},${l.y-5}h${s*8}"/>`+(two?tx(x+s*6,l.y,l.n,17,s>0?"start":"end")+tx(x+s*6,l.y+21,l.v,17,s>0?"start":"end"):tx(x+s*6,l.y,l.n+": "+l.v,18,s>0?"start":"end"))})});
+el.innerHTML=out}
+function gauge(v){const el=$("gauge"),W=el.clientWidth,H=el.clientHeight,r=Math.min(W*.35,H*.72),cx=W/2,cy=H*.85,t=Math.PI*(1-v/100);
+const arc=(x,y,c)=>`<path fill="none" stroke="${c}" stroke-width="42" d="M${cx-r},${cy}A${r} ${r} 0 0 1 ${x},${y}"/>`;
+el.innerHTML=arc(cx+r,cy,"#e6e6e6")+arc(cx+r*Math.cos(t),cy-r*Math.sin(t),v>=85?"#2e7d32":v>=60?"#f1c40f":"#d32f2f")+tx(cx,cy,v.toFixed(1)+"%",86,"middle",800)+tx(cx-r,cy+30,"0",20)+tx(cx+r,cy+30,"100",20)}
+function bars(rows){const el=$("bars"),W=el.clientWidth,H=el.clientHeight,h=H/rows.length,x=160,w=W-x-90;
+el.innerHTML=[...rows].sort((a,b)=>b[1]-a[1]).map(([nm,v,k],i)=>`<g style="cursor:pointer" onclick="pick(${k})"><rect width="${W}" y="${i*h}" height="${h}" fill="transparent"/>`+tx(x-10,i*h+h*.72,nm,19,"end")+`<rect x="${x}" y="${i*h+h*.14}" width="${w*v/100}" height="${h*.72}" fill="${k===sel?"#fb8c00":"#0f4c81"}"/>`+tx(x+w*v/100+6,i*h+h*.74,v.toFixed(1),20,"start",800)+"</g>").join("")}
+const map=L.map("map");L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",{attribution:"Tiles © Esri"}).addTo(map);
+const layer=L.layerGroup().addTo(map);let view=0,tab=0,sel=-1;
+function pick(i){sel=sel===i?-1:i;draw();const D=view?C:V;if(sel<0)map.fitBounds(D.map(d=>d.slice(-2)),{padding:[70,70]});else map.setView(D[sel].slice(-2),10)}
+const TABS=[[["قانوني",4],["غير قانوني",5],["قانوني مؤقت",6],["أخرى",7],["لم يتم الرد",3]],[["إجمالي المحصل",[2,4]],[ITEMS[0],[2]],[ITEMS[1],[4]],["المتبقي",null]]];
+function draw(){const D=view?C:V;const S=sel<0?D:[D[sel]],who=sel<0?"":" - "+D[sel][0];
+const rate=view?d=>(d[2]+d[4])/(d[1]+d[3])*100:d=>d[2]/d[1]*100;
+$("title").textContent=view?"لوحة مؤشرات موقف التحصيل بمحافظة جنوب سيناء":"لوحة مؤشرات المتغيرات المكانية بمحافظة جنوب سيناء";$("title").textContent+=who;
+$("t3").textContent=view?"نسبة التحصيل حسب المدينة (%)":"نسبة الرد حسب المدينة (%)";
+if(view){const G=sum(S,d=>d[2]+d[4]),Q=sum(S,d=>d[1]+d[3]);$("t1").textContent="المطلوب "+(Q/1e6).toFixed(2)+" مليون جنيه";$("t2").textContent="المؤشر العام للتحصيل";
+donut("donut",[["المحصل",G,"#66bb6a"],["المتبقي",Q-G,"#d32f2f"]],mil);gauge(G/Q*100)}
+else{const T=sum(S,d=>d[1]);$("t1").textContent="التصنيف القانوني ولم يتم الرد ("+n(T)+" نقطة)";$("t2").textContent="المؤشر العام للرد على المتغيرات";
+donut("donut",TABS[0].map(([nm,i],k)=>[nm,sum(S,d=>d[i]),PAL[k]]),n);gauge(sum(S,d=>d[2])/T*100)}
+bars(D.map((d,i)=>[d[0],rate(d),i]));
+const [nm,k]=TABS[view][tab],val=view?d=>k?sum(k,i=>d[i]):d[1]+d[3]-d[2]-d[4]:d=>d[k];
+$("t4").textContent=nm+" حسب المدينة: "+(view?(sum(D,val)/1e6).toFixed(2)+" مليون جنيه":n(sum(D,val))+" نقطة");
+donut("big",D.map((d,i)=>[d[0],val(d),PAL[i],i]).sort((a,b)=>b[1]-a[1]),view?mil:n);
+$("tabs").innerHTML=TABS[view].map((t,i)=>`<button class="${i===tab?"on":""}" onclick="tab=${i};draw()">${t[0]}</button>`).join("");
+layer.clearLayers();D.forEach((d,i)=>{const v=rate(d),c=v>=(view?80:98)?"#2e7d32":v>=(view?60:95)?"#f57c00":"#d32f2f";
+const info=view?["المطلوب: "+mil(d[1]+d[3]),"المحصل: "+mil(d[2]+d[4]),"المتبقي: "+mil(d[1]+d[3]-d[2]-d[4])]:["الإجمالي: "+n(d[1]),"قانوني: "+n(d[4]),"غير قانوني: "+n(d[5]),"بدون رد: "+n(d[3])];
+const m=L.circleMarker(d.slice(-2),{radius:i===sel?15:10,color:i===sel?"#000":"#fff",weight:3,fillColor:c,fillOpacity:1}).on("click",()=>pick(i)).addTo(layer);
+const dir={"رأس سدر":"left","أبو زنيمة":"left","أبو رديس":"left","الطور":"left","أول شرم الشيخ":"left","سانت كاترين":"top","شرم الشيخ":"bottom"}[d[0]]||"right";
+m.bindTooltip(`<div dir="rtl" style="font:700 12px Cairo,Tahoma;text-align:center">${d[0]} <span style="color:${c}">${v.toFixed(1)}%</span>${i===sel?"<br>"+info.join("<br>"):""}</div>`,{permanent:true,direction:dir,offset:{left:[-8,0],right:[8,0],top:[0,-8],bottom:[0,8]}[dir]});if(i===sel)m.bringToFront()})}
+function fit(){const z=Math.min(innerWidth/1920,innerHeight/940),p=document.querySelector(".pg");p.style.width=innerWidth/z+"px";p.style.height=innerHeight/z+"px";p.style.transform="scale("+z+")";map.invalidateSize();map.fitBounds((view?C:V).map(d=>d.slice(-2)),{padding:[70,70]});draw()}
 addEventListener("resize",fit);fit();
 </script></body></html>
